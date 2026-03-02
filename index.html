@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mathris - テトリス×算数学習</title>
+    <!-- Firebase SDK (v9 compat) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=M+PLUS+Rounded+1c:wght@700&display=swap"
+        rel="stylesheet">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- 左側：ゲームボードエリア -->
+        <main class="game-area">
+            <div id="game-header">
+                <h1 class="game-title">Mathris <span class="brain-icon">🧠</span></h1>
+            </div>
+            <div class="board-container">
+                <canvas id="tetris-board" width="300" height="600"></canvas>
+                <div id="game-overlay" class="overlay hidden">
+                    <div class="overlay-content">
+                        <h1 class="game-over-title">GAME OVER</h1>
+                        <p>Score: <span id="final-score">0</span></p>
+                        <button id="restart-btn" class="btn primary-btn">もう一度遊ぶ</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- 右側：情報＆ランキングパネル -->
+        <aside class="side-panel">
+            <div class="info-box next-piece-box">
+                <h3>NEXT</h3>
+                <canvas id="next-piece-board" width="120" height="120"></canvas>
+            </div>
+            <div style="display: flex; gap: 10px;">
+                <div class="info-box score-box" style="flex: 1;">
+                    <h3>SCORE</h3>
+                    <div id="score" class="digital-value">0</div>
+                </div>
+                <div class="info-box level-box" style="flex: 1;">
+                    <h3>LEVEL</h3>
+                    <div id="level" class="digital-value">1</div>
+                </div>
+            </div>
+
+            <!-- クラス内ランキング -->
+            <div class="info-box ranking-box">
+                <h3>TOP RANKING</h3>
+                <ul id="ranking-list" class="ranking-list">
+                    <li class="ranking-item empty">Loading...</li>
+                </ul>
+            </div>
+
+            <!-- 次の問題までのタイマー -->
+            <div class="info-box timer-box">
+                <h3>NEXT QUIZ</h3>
+                <div class="timer-bar-container">
+                    <div id="timer-bar" class="timer-bar"></div>
+                </div>
+            </div>
+
+            <!-- 現在の落下スピード -->
+            <div class="info-box speed-box">
+                <h3>SPEED</h3>
+                <div class="speed-bar-container">
+                    <div id="speed-bar" class="speed-bar"></div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- 学習（算数）エリアオーバーレイ -->
+        <div id="quiz-overlay" class="overlay hidden">
+            <div class="quiz-container">
+                <div class="learning-header">
+                    <h2>Mathris 🧠</h2>
+                    <p>問題を解いてゲームを再開しよう！</p>
+                </div>
+                <div class="combo-counter hidden" id="combo-counter">
+                    <span id="combo-value">0</span> COMBO! 🔥
+                </div>
+                <div class="question-display">
+                    <span id="question-text">1 + 1</span> = ?
+                </div>
+                <div class="answer-display">
+                    <input type="text" id="answer-input" placeholder="答えを入力..." autocomplete="off" readonly>
+                </div>
+                <div class="input-hint">
+                    キーボードの数字を入れて [Enter]
+                </div>
+                <div id="feedback-message" class="feedback-message"></div>
+            </div>
+        </div>
+
+        <!-- 名前入力オーバーレイ (ゲーム開始前) -->
+        <div id="setup-overlay" class="overlay">
+            <div class="overlay-content setup-content">
+                <h1 class="game-title">Mathris <span class="brain-icon">🧠</span></h1>
+                <p>クラスのみんなとスコアを競おう！</p>
+                <div class="input-group">
+                    <label for="player-name">なまえ：</label>
+                    <input type="text" id="player-name" placeholder="ニックネームを入力" autocomplete="off" maxlength="10">
+                </div>
+                <button id="start-game-btn" class="btn primary-btn" disabled>ゲームスタート！</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="ranking.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
