@@ -161,23 +161,25 @@ function generatePiece() {
 }
 
 // Math logic
+// Math logic
 function generateQuestion() {
-    // 3桁×2桁のかけ算、または割り算
+    // 2桁×1桁のかけ算、またはその逆算の割り算
     const type = Math.random() < 0.5 ? 'multiplication' : 'division';
     let questionStr = "";
 
     if (type === 'multiplication') {
-        // 3桁 x 2桁
-        const a = Math.floor(Math.random() * 900) + 100; // 100-999
-        const b = Math.floor(Math.random() * 90) + 10;   // 10-99
+        // 2桁 x 1桁
+        const a = Math.floor(Math.random() * 90) + 10; // 10〜99の2桁
+        const b = Math.floor(Math.random() * 8) + 2;   // 2〜9の1桁（「×1」は簡単すぎるため除外）
+        
         currentAnswer = a * b;
         questionStr = `${a} × ${b}`;
     } else {
-        // 割り算: 答えが整数になるよう、逆算で生成する。
-        // 割り算を複雑にするため、除数は 11〜99。商も 11〜99 にして、被除数が 3〜4桁 になるようにする。
-        const divisor = Math.floor(Math.random() * 89) + 11; // 11-99
-        const quotient = Math.floor(Math.random() * 89) + 11; // 11-99
-        const dividend = divisor * quotient;
+        // 割り算: 答え(商)が2桁、割る数(除数)が1桁になるように逆算で生成
+        const divisor = Math.floor(Math.random() * 8) + 2; // 2〜9の1桁
+        const quotient = Math.floor(Math.random() * 90) + 10; // 10〜99の2桁（これが答えになる）
+        const dividend = divisor * quotient; // 割られる数
+        
         currentAnswer = quotient;
         questionStr = `${dividend} ÷ ${divisor}`;
     }
@@ -616,3 +618,4 @@ restartBtn.addEventListener('click', init);
 
 // Remove direct init(), now initiated by ranking.js Start button
 // init();
+
