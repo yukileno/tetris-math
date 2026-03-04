@@ -130,21 +130,33 @@ function listenToRankingChanges() {
 }
 
 // Send score update to Database
+// Send score update to Database
 function submitScore(score, level) {
-    if (!isFirebaseInitialized || !dbRefAllTime || !dbRefDaily || !playerName) return;
+    if (!isFirebaseInitialized || !dbRefAllTime || !dbRefDaily || !playerName) return;
 
-    const payload = {
-        name: playerName,
-        score: score,
-        level: level,
-        timestamp: firebase.database.ServerValue.TIMESTAMP
-    };
+    const payload = {
+        name: playerName,
+        score: score,
+        level: level,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+    };
 
-    // Update All-Time
-    dbRefAllTime.child(playerId).set(payload);
+    // Update All-Time (自己ベスト更新時のみ保存)
+    dbRefAllTime.child(playerId).transaction((currentData) => {
+        // データが存在しない（初回）か、今回のスコアが過去のスコアより大きい場合のみ更新
+        if (currentData === null || score > currentData.score) {
+            return payload; 
+        }
+        return; // 条件を満たさない場合は上書きをキャンセルして過去の記録を残す
+    });
 
-    // Update Daily
-    dbRefDaily.child(playerId).set(payload);
+    // Update Daily (自己ベスト更新時のみ保存)
+    dbRefDaily.child(playerId).transaction((currentData) => {
+        if (currentData === null || score > currentData.score) {
+            return payload;
+        }
+        return;
+    });
 }
 
 // Update DOM Ranking List
@@ -228,3 +240,4 @@ window.rankingSystem = {
 
 // Start UI
 initRankingUI();
+
