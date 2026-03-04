@@ -23,14 +23,19 @@ if (!playerId) {
 }
 
 // Database Reference
-let dbRef = null;
+let dbRefAllTime = null;
+let dbRefDaily = null;
+let currentTab = 'daily'; // 'daily' or 'alltime'
 
 // DOM Elements inside setup overlay
 const setupOverlay = document.getElementById('setup-overlay');
 const playerNameInput = document.getElementById('player-name');
 const startGameBtn = document.getElementById('start-game-btn');
 
-const rankingList = document.getElementById('ranking-list');
+const rankingListDaily = document.getElementById('ranking-list-daily');
+const rankingListAllTime = document.getElementById('ranking-list-alltime');
+const tabDaily = document.getElementById('tab-daily');
+const tabAllTime = document.getElementById('tab-alltime');
 
 // Initialize UI
 function initRankingUI() {
@@ -61,6 +66,25 @@ function initRankingUI() {
             }
         }
     });
+
+    // Tab Switching Logic
+    if (tabDaily && tabAllTime) {
+        tabDaily.addEventListener('click', () => {
+            currentTab = 'daily';
+            tabDaily.classList.add('active');
+            tabAllTime.classList.remove('active');
+            rankingListDaily.classList.remove('hidden');
+            rankingListAllTime.classList.add('hidden');
+        });
+
+        tabAllTime.addEventListener('click', () => {
+            currentTab = 'alltime';
+            tabAllTime.classList.add('active');
+            tabDaily.classList.remove('active');
+            rankingListAllTime.classList.remove('hidden');
+            rankingListDaily.classList.add('hidden');
+        });
+    }
 }
 
 // Initialize Firebase App
@@ -70,7 +94,14 @@ function initFirebase(config) {
     try {
         firebase.initializeApp(config);
         const database = firebase.database();
-        dbRef = database.ref('scores');
+
+        dbRefAllTime = database.ref('scores');
+
+        // Use YYYY-MM-DD for daily path
+        const today = new Date();
+        const dateStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        dbRefDaily = database.ref(`daily_scores/${dateStr}`);
+
         isFirebaseInitialized = true;
 
         // Start listening to ranking changes
@@ -78,36 +109,50 @@ function initFirebase(config) {
 
     } catch (error) {
         console.error("Firebase Initialization Error:", error);
-        rankingList.innerHTML = '<li class="ranking-item empty">Connection Error</li>';
+        if (rankingListDaily) rankingListDaily.innerHTML = '<li class="ranking-item empty">Connection Error</li>';
+        if (rankingListAllTime) rankingListAllTime.innerHTML = '<li class="ranking-item empty">Connection Error</li>';
     }
 }
 
 // Listen for Database changes
 function listenToRankingChanges() {
-    if (!dbRef) return;
+    if (!dbRefAllTime || !dbRefDaily) return;
 
-    dbRef.on('value', (snapshot) => {
+    dbRefAllTime.on('value', (snapshot) => {
         const data = snapshot.val();
-        updateRankingDisplay(data);
+        updateRankingDisplay(data, rankingListAllTime);
+    });
+
+    dbRefDaily.on('value', (snapshot) => {
+        const data = snapshot.val();
+        updateRankingDisplay(data, rankingListDaily);
     });
 }
 
 // Send score update to Database
 function submitScore(score, level) {
-    if (!isFirebaseInitialized || !dbRef || !playerName) return;
+    if (!isFirebaseInitialized || !dbRefAllTime || !dbRefDaily || !playerName) return;
 
-    dbRef.child(playerId).set({
+    const payload = {
         name: playerName,
         score: score,
         level: level,
         timestamp: firebase.database.ServerValue.TIMESTAMP
-    });
+    };
+
+    // Update All-Time
+    dbRefAllTime.child(playerId).set(payload);
+
+    // Update Daily
+    dbRefDaily.child(playerId).set(payload);
 }
 
 // Update DOM Ranking List
-function updateRankingDisplay(data) {
+function updateRankingDisplay(data, listElement) {
+    if (!listElement) return;
+
     if (!data) {
-        rankingList.innerHTML = '<li class="ranking-item empty">No scores yet!</li>';
+        listElement.innerHTML = '<li class="ranking-item empty">まだ記録がありません</li>';
         return;
     }
 
@@ -129,7 +174,7 @@ function updateRankingDisplay(data) {
     });
 
     // Generate HTML
-    rankingList.innerHTML = '';
+    listElement.innerHTML = '';
 
     // Top 30ish or all
     const displayCount = Math.min(scoresArray.length, 33);
@@ -148,17 +193,17 @@ function updateRankingDisplay(data) {
         li.className = `ranking-item ${isMe ? 'rank-me' : ''}`;
 
         li.innerHTML = `
-            <div>
-                <span class="${rankClass}" style="display:inline-block; width:20px;">${rank}.</span>
-                <span style="font-weight: ${isMe ? 'bold' : 'normal'}">${escapeHTML(player.name)}</span>
+            <div class="ranking-item-left">
+                <span class="ranking-rank ${rankClass}">${rank}.</span>
+                <span class="ranking-name" style="font-weight: ${isMe ? 'bold' : 'normal'}">${escapeHTML(player.name)}</span>
             </div>
-            <div style="text-align:right;">
-                <span style="color:#aaa; font-size:0.8em; margin-right:5px;">Lv${player.level || 1}</span>
-                <strong style="color:var(--color-i)">${player.score}</strong>
+            <div class="ranking-item-right">
+                <span class="ranking-level">Lv${player.level || 1}</span>
+                <strong class="ranking-score">${player.score}</strong>
             </div>
         `;
 
-        rankingList.appendChild(li);
+        listElement.appendChild(li);
     }
 }
 

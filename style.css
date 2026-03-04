@@ -60,6 +60,9 @@ body {
     background-color: #0a0a0a;
     box-shadow: 0 0 20px rgba(255, 255, 255, 0.05);
     overflow: hidden;
+    height: 608px;
+    /* 600px canvas + 8px border */
+    width: 308px;
 }
 
 #tetris-board {
@@ -71,7 +74,8 @@ body {
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    width: 140px;
+    min-width: 160px;
+    /* Increased from 140px to fit daily/all-time logic and level */
 }
 
 .info-box {
@@ -92,7 +96,8 @@ body {
 
 .digital-value {
     font-family: 'Fredoka One', cursive;
-    font-size: 1.5rem;
+    font-size: 1.3rem;
+    /* Scaled down slightly to fit triple digits better */
     color: var(--accent-color);
     text-shadow: 0 0 10px var(--accent-glow);
 }
@@ -131,10 +136,39 @@ body {
 
 /* ランキングエリア */
 .ranking-box {
-    flex-grow: 1; /* 余った高さを埋める */
+    flex-grow: 1;
+    /* 余った高さを埋める */
     display: flex;
     flex-direction: column;
     min-height: 150px;
+}
+
+.ranking-tabs {
+    display: flex;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 2px solid #444;
+    padding-bottom: 0.5rem;
+}
+
+.tab-btn {
+    background: transparent;
+    color: #888;
+    border: none;
+    font-family: 'Fredoka One', cursive;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.tab-btn:hover {
+    color: #fff;
+}
+
+.tab-btn.active {
+    color: var(--accent-color);
+    text-shadow: 0 0 5px var(--accent-glow);
 }
 
 .ranking-list {
@@ -149,8 +183,48 @@ body {
 .ranking-item {
     display: flex;
     justify-content: space-between;
+    align-items: center;
     padding: 6px 4px;
     border-bottom: 1px solid #444;
+}
+
+.ranking-item-left {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+}
+
+.ranking-rank {
+    display: inline-block;
+    width: 20px;
+    flex-shrink: 0;
+}
+
+.ranking-name {
+    display: inline-block;
+    /* allow the flex container to grow vertically or horizontally depending on panel width */
+}
+
+.ranking-item-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+    width: 65px;
+    /* Ensures scores/levels align consistently */
+}
+
+.ranking-level {
+    color: #aaa;
+    font-size: 0.75em;
+}
+
+.ranking-score {
+    color: var(--color-i);
+    font-family: monospace;
+    font-size: 1.1em;
 }
 
 .ranking-item:last-child {
@@ -165,9 +239,24 @@ body {
     margin-top: 2rem;
 }
 
-.rank-1 { color: #ffd700; font-weight: bold; } /* 金 */
-.rank-2 { color: #c0c0c0; font-weight: bold; } /* 銀 */
-.rank-3 { color: #cd7f32; font-weight: bold; } /* 銅 */
+.rank-1 {
+    color: #ffd700;
+    font-weight: bold;
+}
+
+/* 金 */
+.rank-2 {
+    color: #c0c0c0;
+    font-weight: bold;
+}
+
+/* 銀 */
+.rank-3 {
+    color: #cd7f32;
+    font-weight: bold;
+}
+
+/* 銅 */
 
 .rank-me {
     background-color: rgba(255, 255, 255, 0.1);

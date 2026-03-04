@@ -51,8 +51,16 @@
 
             <!-- クラス内ランキング -->
             <div class="info-box ranking-box">
-                <h3>TOP RANKING</h3>
-                <ul id="ranking-list" class="ranking-list">
+                <div class="ranking-tabs">
+                    <button id="tab-daily" class="tab-btn active">本日</button>
+                    <button id="tab-alltime" class="tab-btn">歴代</button>
+                </div>
+                <!-- 本日ランキング -->
+                <ul id="ranking-list-daily" class="ranking-list">
+                    <li class="ranking-item empty">Loading...</li>
+                </ul>
+                <!-- 歴代ランキング -->
+                <ul id="ranking-list-alltime" class="ranking-list hidden">
                     <li class="ranking-item empty">Loading...</li>
                 </ul>
             </div>

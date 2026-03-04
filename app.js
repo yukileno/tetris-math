@@ -162,139 +162,24 @@ function generatePiece() {
 
 // Math logic
 function generateQuestion() {
-    // 小学校6年生向けの問題生成
-    // 例：分数の計算、小数の計算、少し複雑な四則混合、比例など
-    // ※入力インターフェースが数字(0-9)とEnter/Backspaceのみ（かつマイナス非対応）であるため、
-    //   答えは「1以上の整数」になるように調整します。
-
-    const problemTypes = [
-        'decimal_multiplication', // 小数のかけ算
-        'decimal_division',       // 小数のわり算
-        'fraction_addition',      // 分数のたし算（分母が違う）
-        'fraction_multiplication',// 分数のかけ算
-        'fraction_division',      // 分数のわり算
-        'mixed_operations',       // 四則混合計算
-        'proportion'              // 比例式
-    ];
-
-    // レベルが上がるにつれて出題ジャンルを増やす（最初は簡単なものから）
-    let availableTypes = [];
-    if (level <= 2) {
-        availableTypes = ['decimal_multiplication', 'mixed_operations'];
-    } else if (level <= 4) {
-        availableTypes = ['decimal_multiplication', 'decimal_division', 'mixed_operations', 'proportion'];
-    } else {
-        availableTypes = problemTypes; // 全種類解禁
-    }
-
-    const type = availableTypes[Math.floor(Math.random() * availableTypes.length)];
+    // 3桁×2桁のかけ算、または割り算
+    const type = Math.random() < 0.5 ? 'multiplication' : 'division';
     let questionStr = "";
 
-    switch (type) {
-        case 'decimal_multiplication':
-            // 例: 1.2 × 5 = 6, 2.5 × 4 = 10
-            const dec1Base = Math.floor(Math.random() * 9) + 1; // 1-9
-            const dec1Tail = [2, 4, 5, 8][Math.floor(Math.random() * 4)];
-            const dec1 = parseFloat(`${dec1Base}.${dec1Tail}`);
-            let multiplier;
-            if (dec1Tail === 5) multiplier = [2, 4, 6, 8][Math.floor(Math.random() * 4)];
-            else if (dec1Tail === 2) multiplier = 5;
-            else if (dec1Tail === 4) multiplier = 5;
-            else if (dec1Tail === 8) multiplier = 5;
-
-            currentAnswer = dec1 * multiplier;
-            questionStr = `${dec1} × ${multiplier}`;
-            break;
-
-        case 'decimal_division':
-            // 例: 7.2 ÷ 1.2 = 6
-            const divisor = (Math.floor(Math.random() * 9) + 1) / 10 + Math.floor(Math.random() * 3) + 1; // 1.1 ~ 3.9
-            const answerDecDiv = Math.floor(Math.random() * 8) + 2; // 2 ~ 9
-            const dividend = Math.round((divisor * answerDecDiv) * 10) / 10;
-            currentAnswer = answerDecDiv;
-            questionStr = `${dividend} ÷ ${divisor}`;
-            break;
-
-        case 'fraction_addition':
-            // 例: 1/2 + 1/3 = 5/6 (答えが整数にならないので不適)
-            // 答えが整数になる分数の計算にする
-            // 例: 3/4 + 5/4 = 2 -> (1/4 × 3) + (1/4 × 5)
-            // 例: 1/2 + 3/2 = 2
-            const denomList = [2, 3, 4, 5, 6, 8];
-            const denom = denomList[Math.floor(Math.random() * denomList.length)];
-            currentAnswer = Math.floor(Math.random() * 4) + 1; // 1 ~ 4
-            const targetNom = denom * currentAnswer;
-            const nom1 = Math.floor(Math.random() * (targetNom - 1)) + 1;
-            const nom2 = targetNom - nom1;
-
-            // 約分などは表示上行わない（あえてそのまま）
-            questionStr = `${nom1}/${denom} + ${nom2}/${denom}`;
-            break;
-
-        case 'fraction_multiplication':
-            // 例: 2/3 × 6 = 4
-            const denomMulti = Math.floor(Math.random() * 5) + 2; // 2 ~ 6
-            const nomMulti = Math.floor(Math.random() * (denomMulti - 1)) + 1; // 1 ~ denom-1
-            currentAnswer = Math.floor(Math.random() * 5) + 1; // 1 ~ 5
-            const integerMulti = (currentAnswer * denomMulti) / nomMulti;
-            // 整数になるように調整
-            if (Number.isInteger(integerMulti)) {
-                questionStr = `${nomMulti}/${denomMulti} × ${integerMulti}`;
-            } else {
-                // 失敗した場合は簡単なものにフォールバック
-                const baseAns = Math.floor(Math.random() * 5) + 2;
-                currentAnswer = baseAns;
-                questionStr = `1/2 × ${baseAns * 2}`;
-            }
-            break;
-
-        case 'fraction_division':
-            // 例: 3 ÷ 1/2 = 6
-            const ansDiv = Math.floor(Math.random() * 8) + 2; // 2~9
-            const denomDiv = Math.floor(Math.random() * 4) + 2; // 2~5
-            const nomDiv = 1; // 単純化のため分子は1
-            const intDiv = ansDiv / denomDiv; // 分数で割る = 逆数を掛ける
-
-            if (Number.isInteger(intDiv)) {
-                currentAnswer = ansDiv;
-                questionStr = `${intDiv} ÷ ${nomDiv}/${denomDiv}`;
-            } else {
-                currentAnswer = 6;
-                questionStr = `3 ÷ 1/2`;
-            }
-            break;
-
-        case 'mixed_operations':
-            // 四則混合計算 (かっこを含む)
-            // 例: 5 × (3 + 2) = 25
-            // 例: 10 - (2 × 3) = 4
-            const typeMix = Math.floor(Math.random() * 2);
-            if (typeMix === 0) {
-                const a = Math.floor(Math.random() * 5) + 2;
-                const b = Math.floor(Math.random() * 8) + 1;
-                const c = Math.floor(Math.random() * 8) + 1;
-                currentAnswer = a * (b + c);
-                questionStr = `${a} × (${b} + ${c})`;
-            } else {
-                const a = Math.floor(Math.random() * 5) + 2;
-                const b = Math.floor(Math.random() * 5) + 2;
-                const product = a * b;
-                const c = product + Math.floor(Math.random() * 15) + 1;
-                currentAnswer = c - product;
-                questionStr = `${c} - (${a} × ${b})`;
-            }
-            break;
-
-        case 'proportion':
-            // 比例式
-            // 2 : 3 = 4 : x -> x = 6
-            const ratio1 = Math.floor(Math.random() * 5) + 1;
-            const ratio2 = Math.floor(Math.random() * 5) + 2;
-            const multiplierP = Math.floor(Math.random() * 4) + 2;
-            const val1 = ratio1 * multiplierP;
-            currentAnswer = ratio2 * multiplierP;
-            questionStr = `${ratio1} : ${ratio2} = ${val1} : ?`;
-            break;
+    if (type === 'multiplication') {
+        // 3桁 x 2桁
+        const a = Math.floor(Math.random() * 900) + 100; // 100-999
+        const b = Math.floor(Math.random() * 90) + 10;   // 10-99
+        currentAnswer = a * b;
+        questionStr = `${a} × ${b}`;
+    } else {
+        // 割り算: 答えが整数になるよう、逆算で生成する。
+        // 割り算を複雑にするため、除数は 11〜99。商も 11〜99 にして、被除数が 3〜4桁 になるようにする。
+        const divisor = Math.floor(Math.random() * 89) + 11; // 11-99
+        const quotient = Math.floor(Math.random() * 89) + 11; // 11-99
+        const dividend = divisor * quotient;
+        currentAnswer = quotient;
+        questionStr = `${dividend} ÷ ${divisor}`;
     }
 
     questionText.innerText = questionStr;
@@ -311,6 +196,23 @@ function triggerQuiz() {
     generateQuestion();
     quizOverlay.classList.remove('hidden');
     answerInput.focus(); // Focus input for quick typing
+}
+
+function quizTimeout() {
+    combo = 0;
+    comboCounter.classList.add('hidden');
+    speedMultiplier = Math.max(0.3, speedMultiplier * 0.7); // Penalize! Speed up drop speed
+    feedbackMessage.innerText = 'TIME OUT! スピードアップ！⬆️';
+    feedbackMessage.className = 'feedback-message feedback-error';
+    answerInput.value = '';
+
+    gameState = 'PLAYING_TRANSITION';
+    setTimeout(() => {
+        quizOverlay.classList.add('hidden');
+        gameState = 'PLAYING';
+        quizTimer = 0;
+        lastTime = performance.now();
+    }, 1500);
 }
 
 function checkMathAnswer() {
@@ -333,20 +235,15 @@ function checkMathAnswer() {
 
         // Calculate Speed adjustment
         let speedFeedback = '';
-        if (answerTimeMs <= 5000) {
+        if (answerTimeMs <= 10000) {
             // Fast answer: Slow down drop speed (Bonus)
-            speedMultiplier = 1.5;
+            speedMultiplier = Math.min(2.0, speedMultiplier * 1.3);
             speedFeedback = 'FAST!! スピードが遅くなった！⬇️';
             feedbackMessage.className = 'feedback-message feedback-success';
-        } else if (answerTimeMs >= 15000) {
-            // Slow answer: Speed up drop speed (Penalty)
-            speedMultiplier = 0.6;
-            speedFeedback = 'SLOW... スピードが速くなった！⬆️';
-            feedbackMessage.className = 'feedback-message feedback-error';
         } else {
             // Normal Answer
-            speedMultiplier = 1.0;
-            speedFeedback = 'GOOD! スピードはそのまま。';
+            speedMultiplier = Math.min(1.0, speedMultiplier * 1.1);
+            speedFeedback = 'GOOD! スピードは少し回復した。';
             feedbackMessage.className = 'feedback-message feedback-success';
         }
 
@@ -360,12 +257,13 @@ function checkMathAnswer() {
         feedbackMessage.innerText = speedFeedback;
 
         // Resume game
+        gameState = 'PLAYING_TRANSITION';
         setTimeout(() => {
             quizOverlay.classList.add('hidden');
             gameState = 'PLAYING';
             quizTimer = 0; // Reset 20s timer
             lastTime = performance.now(); // reset time to avoid huge jump
-        }, 1500); // 1.5 seconds delay to read feedback
+        }, 1500);
 
     } else {
         // Incorrect
@@ -384,19 +282,38 @@ function update(time = 0) {
         return;
     }
 
+    const deltaTime = time - lastTime;
+    lastTime = time;
+
     if (gameState === 'QUIZ') {
-        // Freeze game loop rendering, just keep requesting frame to resume later effortlessly
+        // Handle 30s timeout during quiz
+        const timeElapsed = performance.now() - quizStartTime;
+        let timerPercent = 100 - (timeElapsed / 30000) * 100;
+        if (timerPercent < 0) timerPercent = 0;
+
+        timerBar.style.width = timerPercent + '%';
+        if (timerPercent < 20) {
+            timerBar.style.background = 'linear-gradient(90deg, #ff1744, #ff9100)';
+        } else {
+            timerBar.style.background = 'linear-gradient(90deg, #00b0ff, #00e676)';
+        }
+
+        if (timeElapsed > 30000) {
+            quizTimeout();
+        }
+
+        reqId = requestAnimationFrame(update);
+        return;
+    } else if (gameState === 'PLAYING_TRANSITION') {
+        // Just waiting for the timeout setTimeout to finish
         reqId = requestAnimationFrame(update);
         return;
     }
 
-    const deltaTime = time - lastTime;
-    lastTime = time;
-
-    // Handle 20s Quiz Timer
+    // Handle 20s Quiz Timer ONLY during playing
     quizTimer += deltaTime;
 
-    // Update visual timer bar
+    // Update visual timer bar (0 -> 100)
     let timerPercent = (quizTimer / QUIZ_INTERVAL) * 100;
     if (timerPercent > 100) timerPercent = 100;
     timerBar.style.width = timerPercent + '%';
@@ -572,9 +489,13 @@ function collide(board, piece) {
     const o = piece.pos;
     for (let y = 0; y < m.length; ++y) {
         for (let x = 0; x < m[y].length; ++x) {
-            if (m[y][x] !== 0 &&
-                (board[y + o.y] && board[y + o.y][x + o.x]) !== 0) {
-                return true;
+            if (m[y][x] !== 0) {
+                // Check if target is out of vertical bounds (below bottom)
+                if (y + o.y >= ROWS) return true;
+                // Check if target is out of horizontal bounds
+                if (x + o.x < 0 || x + o.x >= COLS) return true;
+                // Check if target overlaps with an existing solid block
+                if (y + o.y >= 0 && board[y + o.y][x + o.x] !== 0) return true;
             }
         }
     }
