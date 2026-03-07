@@ -386,6 +386,19 @@ function update(time = 0) {
             timerBar.style.background = 'linear-gradient(90deg, #00b0ff, #00e676)';
         }
 
+        // ====== 追加 ======
+        // 問題オーバーレイ上のタイマーバーにも反映させる
+        const overlayTimerBar = document.getElementById('quiz-overlay-timer-bar');
+        if (overlayTimerBar) {
+            overlayTimerBar.style.width = timerPercent + '%';
+            if (timerPercent < 20) {
+                overlayTimerBar.style.background = 'linear-gradient(90deg, #ff1744, #ff9100)';
+            } else {
+                overlayTimerBar.style.background = 'linear-gradient(90deg, #00b0ff, #00e676)';
+            }
+        }
+        // ==================
+
         if (timeElapsed > 30000) {
             quizTimeout();
         }

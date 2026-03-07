@@ -9,6 +9,8 @@
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
     <link rel="stylesheet" href="style.css">
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=M+PLUS+Rounded+1c:wght@700&display=swap"
         rel="stylesheet">
 </head>
@@ -89,11 +91,18 @@
                     <h2>Mathris 🧠</h2>
                     <p>問題を解いてゲームを再開しよう！</p>
                 </div>
+                <!-- 追加: クイズ中の残り時間バー -->
+                <div class="info-box timer-box quiz-timer-wrapper">
+                    <h3>REMAINING TIME</h3>
+                    <div class="timer-bar-container">
+                        <div id="quiz-overlay-timer-bar" class="timer-bar" style="width: 100%;"></div>
+                    </div>
+                </div>
                 <div class="combo-counter hidden" id="combo-counter">
                     <span id="combo-value">0</span> COMBO! 🔥
                 </div>
                 <div class="question-display">
-                    <span id="question-text">1 + 1</span> = ?
+                    <span id="question-text">Loading...</span>
                 </div>
                 <div class="answer-display">
                     <input type="text" id="answer-input" placeholder="答えを入力..." autocomplete="off" readonly>
