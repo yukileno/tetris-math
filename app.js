@@ -262,7 +262,22 @@ function generateQuestion() {
         window.MathJax.typesetPromise([questionText]).catch((err) => console.error(err.message));
     }
 
-    answerInput.value = '';
+    const isFraction = q.type.startsWith('fraction');
+    const normalInput = document.getElementById('answer-input');
+    const fracContainer = document.getElementById('fraction-input-container');
+    const numInput = document.getElementById('numerator-input');
+    const denInput = document.getElementById('denominator-input');
+
+    if (isFraction) {
+        normalInput.classList.add('hidden');
+        fracContainer.classList.remove('hidden');
+        numInput.value = '';
+        denInput.value = '';
+    } else {
+        fracContainer.classList.add('hidden');
+        normalInput.classList.remove('hidden');
+        normalInput.value = '';
+    }
 
     // Clear old feedback
     feedbackMessage.innerText = '';
@@ -274,7 +289,14 @@ function triggerQuiz() {
     quizStartTime = performance.now();
     generateQuestion();
     quizOverlay.classList.remove('hidden');
-    answerInput.focus(); // Focus input for quick typing
+
+    // Focus appropriate input
+    const fracContainer = document.getElementById('fraction-input-container');
+    if (!fracContainer.classList.contains('hidden')) {
+        document.getElementById('numerator-input').focus();
+    } else {
+        document.getElementById('answer-input').focus();
+    }
 }
 
 function quizTimeout() {
@@ -283,7 +305,11 @@ function quizTimeout() {
     speedMultiplier = Math.max(0.3, speedMultiplier * 0.7); // Penalize! Speed up drop speed
     feedbackMessage.innerText = 'TIME OUT! スピードアップ！⬆️';
     feedbackMessage.className = 'feedback-message feedback-error';
-    answerInput.value = '';
+
+    // Clear inputs
+    document.getElementById('answer-input').value = '';
+    document.getElementById('numerator-input').value = '';
+    document.getElementById('denominator-input').value = '';
 
     gameState = 'PLAYING_TRANSITION';
     setTimeout(() => {
@@ -297,8 +323,23 @@ function quizTimeout() {
 function checkMathAnswer() {
     if (gameState !== 'QUIZ') return;
 
-    let inputVal = answerInput.value.trim();
-    if (inputVal === '') return;
+    let inputVal = "";
+    const fracContainer = document.getElementById('fraction-input-container');
+    if (!fracContainer.classList.contains('hidden')) {
+        const num = document.getElementById('numerator-input').value.trim();
+        const den = document.getElementById('denominator-input').value.trim();
+        if (num === '' || den === '') return; // Both needed for fraction
+
+        // 分母が1の場合は整数として扱う
+        if (den === '1') {
+            inputVal = num;
+        } else {
+            inputVal = `${num}/${den}`;
+        }
+    } else {
+        inputVal = document.getElementById('answer-input').value.trim();
+        if (inputVal === '') return;
+    }
 
     let isCorrect = false;
     if (typeof currentAnswer === 'string') {
@@ -360,7 +401,16 @@ function checkMathAnswer() {
 
         feedbackMessage.innerText = 'MISS! 違うよ！もう一度計算しよう！';
         feedbackMessage.className = 'feedback-message feedback-error';
-        answerInput.value = '';
+
+        // Clear inputs
+        document.getElementById('answer-input').value = '';
+        document.getElementById('numerator-input').value = '';
+        document.getElementById('denominator-input').value = '';
+
+        const fracContainer = document.getElementById('fraction-input-container');
+        if (!fracContainer.classList.contains('hidden')) {
+            document.getElementById('numerator-input').focus();
+        }
     }
 }
 
@@ -673,17 +723,40 @@ document.addEventListener('keydown', event => {
 
     // Inside Quiz Phase
     if (gameState === 'QUIZ') {
-        // Allow numbers, slash (/), period (.), and backspace, enter
-        if (/^[0-9\/\.]$/.test(key)) {
-            if (answerInput.value.length < 12) {
-                answerInput.value += key;
-                answerInput.classList.add('active');
-                setTimeout(() => answerInput.classList.remove('active'), 200);
+        const fracContainer = document.getElementById('fraction-input-container');
+        const isFractionMode = !fracContainer.classList.contains('hidden');
+
+        let targetInput = document.getElementById('answer-input');
+        if (isFractionMode) {
+            // Check which part has focus naturally (or assume numerator first)
+            const activeEl = document.activeElement;
+            if (activeEl.id === 'denominator-input') {
+                targetInput = document.getElementById('denominator-input');
+            } else {
+                targetInput = document.getElementById('numerator-input');
+            }
+        }
+
+        // Allow numbers, slash (/), period (.), negative (-), and backspace, enter
+        if (/^[0-9\/\.\-]$/.test(key)) {
+            if (targetInput.value.length < 12) {
+                targetInput.value += key;
+                targetInput.classList.add('active');
+                setTimeout(() => targetInput.classList.remove('active'), 200);
             }
         } else if (key === 'Enter') {
-            checkMathAnswer();
+            if (isFractionMode && targetInput.id === 'numerator-input') {
+                document.getElementById('denominator-input').focus();
+            } else {
+                checkMathAnswer();
+            }
         } else if (key === 'Backspace') {
-            answerInput.value = answerInput.value.slice(0, -1);
+            targetInput.value = targetInput.value.slice(0, -1);
+
+            // If deleting from denominator and it's empty, go back to numerator
+            if (isFractionMode && targetInput.id === 'denominator-input' && targetInput.value === '') {
+                document.getElementById('numerator-input').focus();
+            }
         }
         return; // Prevent tetris controls during quiz
     }
