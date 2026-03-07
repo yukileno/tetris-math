@@ -104,8 +104,8 @@ function initFirebase(config) {
 
         isFirebaseInitialized = true;
 
-        // Start listening to ranking changes
-        listenToRankingChanges();
+        // Fetch ranking instead of continuous listening
+        fetchRankings();
 
     } catch (error) {
         console.error("Firebase Initialization Error:", error);
@@ -114,49 +114,64 @@ function initFirebase(config) {
     }
 }
 
-// Listen for Database changes
-function listenToRankingChanges() {
+// Fetch Rankings once and immediately disconnect to save concurrent connections
+function fetchRankings() {
     if (!dbRefAllTime || !dbRefDaily) return;
 
-    dbRefAllTime.on('value', (snapshot) => {
-        const data = snapshot.val();
-        updateRankingDisplay(data, rankingListAllTime);
-    });
+    firebase.database().goOnline();
 
-    dbRefDaily.on('value', (snapshot) => {
-        const data = snapshot.val();
-        updateRankingDisplay(data, rankingListDaily);
+    Promise.all([
+        dbRefAllTime.once('value'),
+        dbRefDaily.once('value')
+    ]).then(([allTimeSnap, dailySnap]) => {
+        updateRankingDisplay(allTimeSnap.val(), rankingListAllTime);
+        updateRankingDisplay(dailySnap.val(), rankingListDaily);
+        // 取得後、即座に切断して同時接続枠を空ける
+        firebase.database().goOffline();
+    }).catch(err => {
+        console.error("Fetch Rankings Error:", err);
+        firebase.database().goOffline();
     });
 }
 
 // Send score update to Database
-// Send score update to Database
 function submitScore(score, level) {
-    if (!isFirebaseInitialized || !dbRefAllTime || !dbRefDaily || !playerName) return;
+    if (!isFirebaseInitialized || !dbRefAllTime || !dbRefDaily || !playerName) return;
 
-    const payload = {
-        name: playerName,
-        score: score,
-        level: level,
-        timestamp: firebase.database.ServerValue.TIMESTAMP
-    };
+    const payload = {
+        name: playerName,
+        score: score,
+        level: level,
+        timestamp: firebase.database.ServerValue.TIMESTAMP
+    };
 
-    // Update All-Time (自己ベスト更新時のみ保存)
-    dbRefAllTime.child(playerId).transaction((currentData) => {
-        // データが存在しない（初回）か、今回のスコアが過去のスコアより大きい場合のみ更新
-        if (currentData === null || score > currentData.score) {
-            return payload; 
-        }
-        return; // 条件を満たさない場合は上書きをキャンセルして過去の記録を残す
-    });
+    // スコア送信のために一時的にオンラインにする
+    firebase.database().goOnline();
 
-    // Update Daily (自己ベスト更新時のみ保存)
-    dbRefDaily.child(playerId).transaction((currentData) => {
-        if (currentData === null || score > currentData.score) {
-            return payload;
-        }
-        return;
-    });
+    // Update All-Time (自己ベスト更新時のみ保存)
+    const p1 = dbRefAllTime.child(playerId).transaction((currentData) => {
+        // データが存在しない（初回）か、今回のスコアが過去のスコアより大きい場合のみ更新
+        if (currentData === null || score > currentData.score) {
+            return payload;
+        }
+        return; // 条件を満たさない場合は上書きをキャンセルして過去の記録を残す
+    });
+
+    // Update Daily (自己ベスト更新時のみ保存)
+    const p2 = dbRefDaily.child(playerId).transaction((currentData) => {
+        if (currentData === null || score > currentData.score) {
+            return payload;
+        }
+        return;
+    });
+
+    // 送信完了後に最新のランキングを取得して再度オフラインにする
+    Promise.all([p1, p2]).then(() => {
+        fetchRankings();
+    }).catch(err => {
+        console.error("Submit Score Error:", err);
+        firebase.database().goOffline();
+    });
 }
 
 // Update DOM Ranking List
