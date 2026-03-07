@@ -161,30 +161,107 @@ function generatePiece() {
 }
 
 // Math logic
+// Helper functions
+// 整数ランダム生成
+function r(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+
+// 分数約分
+function s(n, d) {
+    const g = (a, b) => b ? g(b, a % b) : a;
+    const c = g(n, d);
+    let sn = n / c, sd = d / c;
+    return sd === 1 ? sn.toString() : `${sn}/${sd}`;
+}
+
+// 浮動小数点誤差を消す関数
+function fixFloat(num) {
+    return parseFloat(Number(num).toPrecision(12));
+}
+
 // Math logic
 function generateQuestion() {
-    // 2桁×1桁のかけ算、またはその逆算の割り算
-    const type = Math.random() < 0.5 ? 'multiplication' : 'division';
-    let questionStr = "";
+    const types = [
+        'percentage_val',
+        'percentage_rate',
+        'fraction_add',
+        'fraction_sub',
+        'fraction_mul',
+        'fraction_div',
+        'decimal_add',
+        'decimal_sub',
+        'decimal_mul',
+        'decimal_div',
+        'ratio',
+        'equation',
+        'speed',
+        'circle_area',
+        'volume',
+        'average',
+        'combination'
+    ];
 
-    if (type === 'multiplication') {
-        // 2桁 x 1桁
-        const a = Math.floor(Math.random() * 90) + 10; // 10〜99の2桁
-        const b = Math.floor(Math.random() * 8) + 2;   // 2〜9の1桁（「×1」は簡単すぎるため除外）
-        
-        currentAnswer = a * b;
-        questionStr = `${a} × ${b}`;
-    } else {
-        // 割り算: 答え(商)が2桁、割る数(除数)が1桁になるように逆算で生成
-        const divisor = Math.floor(Math.random() * 8) + 2; // 2〜9の1桁
-        const quotient = Math.floor(Math.random() * 90) + 10; // 10〜99の2桁（これが答えになる）
-        const dividend = divisor * quotient; // 割られる数
-        
-        currentAnswer = quotient;
-        questionStr = `${dividend} ÷ ${divisor}`;
+    const type = types[Math.floor(Math.random() * types.length)];
+    let q = { type: type };
+
+    switch (type) {
+        case 'percentage_val':
+            {
+                let base = r(1, 20) * 100;
+                let rate = r(1, 19) * 5;
+                q.text = `${base}円 の ${rate}％ は、いくらですか？`;
+                q.answer = (base * rate) / 100;
+            }
+            break;
+        case 'percentage_rate':
+            {
+                let base = r(1, 20) * 100;
+                let rate = r(1, 19) * 5;
+                let val = (base * rate) / 100;
+                q.text = `${base}円 の 何％ が ${val}円 ですか？`;
+                q.answer = rate;
+            }
+            break;
+        case 'fraction_add':
+            { let a = r(1, 9), b = r(2, 9), c = r(1, 9), d = r(2, 9); q.text = `次の計算をしなさい（答えは仮分数または整数で、約分して）。<br> \\(\\frac{${a}}{${b}} + \\frac{${c}}{${d}}\\)`; q.answer = s(a * d + c * b, b * d); } break;
+        case 'fraction_sub':
+            { let a = r(1, 9), b = r(2, 9), c = r(1, 9), d = r(2, 9); if (a / b < c / d) [a, b, c, d] = [c, d, a, b]; q.text = `次の計算をしなさい（答えは仮分数または整数で、約分して）。<br> \\(\\frac{${a}}{${b}} - \\frac{${c}}{${d}}\\)`; q.answer = s(a * d - c * b, b * d); } break;
+        case 'fraction_mul':
+            { let a = r(2, 9), b = r(2, 9), c = r(2, 9), d = r(2, 9); q.text = `次の計算をしなさい（答えは仮分数または整数で、約分して）。<br> \\(\\frac{${a}}{${b}} \\times \\frac{${c}}{${d}}\\)`; q.answer = s(a * c, b * d); } break;
+        case 'fraction_div':
+            { let a = r(2, 9), b = r(2, 9), c = r(2, 9), d = r(2, 9); q.text = `次の計算をしなさい（答えは仮分数または整数で、約分して）。<br> \\(\\frac{${a}}{${b}} \\div \\frac{${c}}{${d}}\\)`; q.answer = s(a * d, b * c); } break;
+        case 'decimal_add':
+            { let n1 = r(10, 999) / 100; let n2 = r(10, 999) / 100; q.text = `次の計算をしなさい。<br> ${fixFloat(n1)} + ${fixFloat(n2)}`; q.answer = fixFloat(n1 + n2); } break;
+        case 'decimal_sub':
+            { let n1 = r(10, 999) / 100; let n2 = r(10, 999) / 100; if (n1 < n2) [n1, n2] = [n2, n1]; q.text = `次の計算をしなさい。<br> ${fixFloat(n1)} - ${fixFloat(n2)}`; q.answer = fixFloat(n1 - n2); } break;
+        case 'decimal_mul':
+            { let n1 = r(10, 999) / 10, n2 = r(10, 999) / 100; if (Math.random() > 0.5) [n1, n2] = [n2, n1]; q.text = `次の計算をしなさい。<br> ${fixFloat(n1)} × ${fixFloat(n2)}`; q.answer = fixFloat(n1 * n2); } break;
+        case 'decimal_div':
+            // 割合等も考慮し、割る数を1桁または2桁の小数(例えば1.2等)、答え(商)を2桁程度にして、割られる数を最大3桁にする
+            { let ans = r(10, 99) / 10; let div = r(2, 9); let dvd = (ans * 10 * div) / 10; q.text = `次の計算をしなさい（割り切れます）。<br> ${fixFloat(dvd)} ÷ ${fixFloat(div)}`; q.answer = fixFloat(ans); } break;
+        case 'ratio':
+            { let a = r(2, 9), b = r(2, 9), m = r(2, 6); if (Math.random() > 0.5) { q.text = `x にあてはまる数を答えなさい。<br> ${a} : ${b} = ${a * m} : x`; q.answer = b * m; } else { q.text = `x にあてはまる数を答えなさい。<br> ${a} : ${b} = x : ${b * m}`; q.answer = a * m; } } break;
+        case 'equation':
+            { let a = r(3, 15), x = r(2, 12); if (Math.random() > 0.5) { q.text = `x にあてはまる数を答えなさい。<br> x + ${a} = ${x + a}`; q.answer = x; } else { q.text = `x にあてはまる数を答えなさい。<br> x × ${a} = ${x * a}`; q.answer = x; } } break;
+        case 'speed':
+            { let m = r(1, 3), v = r(3, 12) * 5, t = r(2, 6), d = v * t; if (m === 1) { q.text = `時速 ${v}km で ${t}時間 走ると、何km進みますか？`; q.answer = d; } else if (m === 2) { q.text = `${d}km の道のりを ${t}時間 で進みました。時速は何kmですか？`; q.answer = v; } else { q.text = `時速 ${v}km で ${d}km 進むには、何時間かかりますか？`; q.answer = t; } } break;
+        case 'circle_area':
+            { let rv = r(1, 9); q.text = `半径 ${rv}cm の円の面積は何\\(cm^2\\)ですか？（円周率は3.14）`; q.answer = fixFloat((rv * rv * 314) / 100); } break;
+        case 'volume':
+            { if (Math.random() > 0.5) { let x = r(2, 9), y = r(2, 9), z = r(2, 9); q.text = `たて${x}cm、横${y}cm、高さ${z}cm の直方体の体積は何\\(cm^3\\)ですか？`; q.answer = x * y * z; } else { let b = r(10, 50), h = r(2, 10); q.text = `底面積が ${b}\\(cm^2\\)、高さが ${h}cm の角柱の体積は何\\(cm^3\\)ですか？`; q.answer = b * h; } } break;
+        case 'average':
+            { let c = r(3, 5), t = r(10, 90), nm = [], sm = 0; for (let i = 0; i < c - 1; i++) { let v = t + r(-5, 5); nm.push(v); sm += v; } nm.push((t * c) - sm); q.text = `次の数の平均を求めなさい。<br> 【 ${nm.join(', ')} 】`; q.answer = t; } break;
+        case 'combination':
+            { let n = r(3, 8); q.text = `${n}種類のアイスの中から、異なる2種類を選ぶ選び方は全部で何通りですか？`; q.answer = (n * (n - 1)) / 2; } break;
     }
 
-    questionText.innerText = questionStr;
+    currentAnswer = q.answer;
+    questionText.innerHTML = q.text;
+
+    // Typeset MathJax if available
+    if (window.MathJax) {
+        window.MathJax.typesetPromise([questionText]).catch((err) => console.error(err.message));
+    }
+
     answerInput.value = '';
 
     // Clear old feedback
@@ -220,10 +297,19 @@ function quizTimeout() {
 function checkMathAnswer() {
     if (gameState !== 'QUIZ') return;
 
-    const inputVal = parseInt(answerInput.value, 10);
-    if (isNaN(inputVal)) return;
+    let inputVal = answerInput.value.trim();
+    if (inputVal === '') return;
 
-    if (inputVal === currentAnswer) {
+    let isCorrect = false;
+    if (typeof currentAnswer === 'string') {
+        // Handle string answers like fractions "1/2"
+        isCorrect = (inputVal === currentAnswer);
+    } else {
+        // Handle numeric answers
+        isCorrect = (parseFloat(inputVal) === currentAnswer);
+    }
+
+    if (isCorrect) {
         // Correct
         const answerTimeMs = performance.now() - quizStartTime;
         combo++;
@@ -574,9 +660,9 @@ document.addEventListener('keydown', event => {
 
     // Inside Quiz Phase
     if (gameState === 'QUIZ') {
-        // Only allow numbers, enter, backspace
-        if (/[0-9]/.test(key)) {
-            if (answerInput.value.length < 8) {
+        // Allow numbers, slash (/), period (.), and backspace, enter
+        if (/^[0-9\/\.]$/.test(key)) {
+            if (answerInput.value.length < 12) {
                 answerInput.value += key;
                 answerInput.classList.add('active');
                 setTimeout(() => answerInput.classList.remove('active'), 200);
